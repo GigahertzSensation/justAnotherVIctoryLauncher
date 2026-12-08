@@ -1,0 +1,17 @@
+# Recommended settings: Series S profile (1920x1080 output, the faster one), DLSS quality, frame
+# generation 3x, no ray tracing. VICTORY_MENU_RES applies to the Series X profile only: with
+# VICTORY_MENU_CONSOLE=series-x the picture is a native 2560x1440, about 3 fps slower.
+# Put this file beside VIctory-NVIDIA.exe as victory-settings.txt: the program reads it first, and the F1 menu saves
+# into it. Lines are NAME=value; an empty value unsets a switch; lines starting with # are notes.
+#
+# The game: put VIctory-NVIDIA.exe into the folder of your own game_scarlett_master.exe, or remove the # below and
+# write its path there.
+# VICTORY_MENU_GAME=D:\path\to\game_scarlett_master.exe
+VICTORY_MENU_CONSOLE=series-s
+VICTORY_MENU_RES=1440
+VICTORY_MENU_DLSS=quality
+VICTORY_MENU_FG_TYPE=auto
+VICTORY_MENU_FRAMEGEN=3
+VICTORY_HW_RT=
+VICTORY_FPS_LINE=1
+VICTORY_FULLSCREEN=1

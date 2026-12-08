@@ -1,0 +1,59 @@
+name: Release
+
+# Builds victory.exe on GitHub's Windows runner and publishes a release with:
+#   VIctory-NVIDIA.exe            the program (a double click plays, see apps/victory/src/play.rs)
+#   victory-settings.txt          the recommended settings (release/victory-settings.txt), read beside the program
+#   VIctory-NVIDIA-<tag>.zip      both together
+# Started by pushing a tag v* (git tag v2026.12.08 && git push <remote> v2026.12.08), or by hand from the
+# Actions tab with the tag to make.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the release (e.g. v2026.12.08)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      # The version and components pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked -p victory
+      - name: Package
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target\release\victory.exe dist\VIctory-NVIDIA.exe
+          Copy-Item release/victory-settings.txt dist\victory-settings.txt
+          Compress-Archive -Path dist\VIctory-NVIDIA.exe, dist\victory-settings.txt -DestinationPath "dist\VIctory-NVIDIA-$tag.zip"
+          (Get-FileHash dist\VIctory-NVIDIA.exe -Algorithm SHA256).Hash | Out-File -Encoding ascii dist\VIctory-NVIDIA.exe.sha256
+          "TAG=$tag" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Built by GitHub Actions from ${{ github.sha }}. Put VIctory-NVIDIA.exe and victory-settings.txt together " +
+                   "(in your game's folder, or anywhere with VICTORY_MENU_GAME set in the settings file) and double-click the exe."
+          gh release create $env:TAG `
+            "dist\VIctory-NVIDIA-$env:TAG.zip" dist\VIctory-NVIDIA.exe dist\victory-settings.txt dist\VIctory-NVIDIA.exe.sha256 `
+            --title "VIctory-NVIDIA $env:TAG" --notes $notes --target ${{ github.sha }}

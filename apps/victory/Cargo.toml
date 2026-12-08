@@ -1,0 +1,43 @@
+[package]
+name = "victory"
+description = "victory.exe: with no arguments the launcher that plays the title; also the command line to inspect, census, convert and run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+victory-core.workspace = true
+victory-pe.workspace = true
+victory-loader.workspace = true
+victory-hle.workspace = true
+victory-shader = { workspace = true, features = ["host"] }
+victory-game.workspace = true
+victory-formats.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+# The `mimalloc` feature (on by default): the Rust side's allocations from mimalloc's per-thread heaps instead of the
+# process heap, whose lock the submitting thread waited on when vectors grew (world profile).
+mimalloc = { version = "0.1.52", optional = true, default-features = false }
+
+[features]
+# mimalloc: every world bench with it (7 of 7) ran with ray queries in their fast
+# state (~26 fps, gpu ~1.2 ms), against 3 of 14 without. `--no-default-features` for the process heap.
+default = ["mimalloc"]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "victory-core/diagnostics",
+    "victory-hle/diagnostics",
+    "victory-loader/diagnostics",
+    "victory-shader/diagnostics",
+]
+
+mimalloc = ["dep:mimalloc"]
+
+[lints]
+workspace = true
